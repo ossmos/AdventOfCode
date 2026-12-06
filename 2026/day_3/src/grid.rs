@@ -41,6 +41,14 @@ impl Grid {
         let idx = row * self.columns + col;
         self.cells.get(idx)
     }
+
+    pub fn get_signed(&self, row: isize, col: isize) -> Option<&Cell> {
+        if row < 0 || col < 0 {
+            None
+        } else {
+            self.get(row as usize, col as usize)
+        }
+    }
 }
 
 impl TryFrom<&str> for Grid {
@@ -149,5 +157,17 @@ mod test {
         let grid = Grid::try_from(grid_str).expect("Invalid grid content string");
         assert_eq!(grid.get(3, 0), None);
         assert_eq!(grid.get(1, 3), None);
+    }
+
+    #[test]
+    fn get_signed() {
+        let grid_str = "#..\n.#.\n..#";
+        let grid = Grid::try_from(grid_str).expect("Invalid grid content string");
+        assert_eq!(grid.get_signed(0, 0), Some(&Cell::Tree));
+        assert_eq!(grid.get_signed(-1, 0), None);
+        assert_eq!(grid.get_signed(0, -1), None);
+        assert_eq!(grid.get_signed(-1, -1), None);
+        assert_eq!(grid.get_signed(1, 0), Some(&Cell::Ground));
+        assert_eq!(grid.get_signed(3, 3), None);
     }
 }
