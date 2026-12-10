@@ -1,4 +1,7 @@
-#[derive(Debug, Eq, PartialEq)]
+use std::collections::HashSet;
+use std::fs;
+
+#[derive(Debug, Eq, PartialEq, Clone, Copy)]
 enum Operation {
     Append(u32),
     Multiply(u32),
@@ -65,13 +68,38 @@ fn exec_op(num: u32, operation: Operation) -> u32 {
     }
 }
 
+fn try_combinations(num: u32, i: u32, operations: &[Operation], unique_nums: &mut HashSet<u32>) {
+    if i == 0 {
+        return;
+    }
+    for op in operations.iter() {
+        let new_num = exec_op(num, *op);
+        unique_nums.insert(new_num);
+        try_combinations(new_num, i - 1, operations, unique_nums);
+    }
+}
+
+fn read_input(filepath: &str) -> Result<Vec<Operation>, Box<dyn std::error::Error>> {
+    Ok(fs::read_to_string(filepath)?
+        .trim()
+        .split(" ")
+        .map(Operation::try_from)
+        .collect::<Result<_, _>>()?)
+}
+
 fn main() {
-    println!("Hello, world!");
+    let ops = read_input("input.txt").expect("Unable to read input file");
+    let mut nums: HashSet<u32> = HashSet::new();
+    try_combinations(0, 3, &ops, &mut nums);
+    println!("{:?}", nums.into_iter().map(u64::from).sum::<u64>());
 }
 
 #[cfg(test)]
 mod test {
+    use crate::try_combinations;
+
     use super::{exec_op, Operation};
+    use std::collections::HashSet;
 
     #[test]
     fn test_valid_operation_conversion() {
@@ -111,5 +139,18 @@ mod test {
         assert_eq!(exec_op(173, Operation::OctalRepresentation), 255);
         assert_eq!(exec_op(173, Operation::BackSpace), 17);
         assert_eq!(exec_op(1, Operation::BackSpace), 0);
+    }
+
+    #[test]
+    fn test_example_1() {
+        let input = "[9] [*9] [/2] [1->9] [oct] [bksp]";
+        let operations: Vec<Operation> = input
+            .split(" ")
+            .map(Operation::try_from)
+            .collect::<Result<_, _>>()
+            .expect("Unable to parse input");
+        let mut nums: HashSet<u32> = HashSet::new();
+        try_combinations(0, 3, &operations, &mut nums);
+        assert_eq!(nums.into_iter().sum::<u32>(), 4268);
     }
 }
