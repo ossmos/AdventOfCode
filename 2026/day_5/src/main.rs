@@ -79,6 +79,21 @@ fn try_combinations(num: u32, i: u32, operations: &[Operation], unique_nums: &mu
     }
 }
 
+fn try_all_combinations(num: u32, operations: &[Operation], unique_nums: &mut HashSet<u32>) {
+    for op in operations.iter() {
+        let new_num = exec_op(num, *op);
+        if new_num >= 10_000 {
+            // this operation revisits an already used number
+            // we could also reset it to `num` and have the recursion
+            // stop in the next iteration but this is more visible
+            continue;
+        }
+        if unique_nums.insert(new_num) {
+            try_all_combinations(new_num, operations, unique_nums);
+        }
+    }
+}
+
 fn read_input(filepath: &str) -> Result<Vec<Operation>, Box<dyn std::error::Error>> {
     Ok(fs::read_to_string(filepath)?
         .trim()
@@ -90,13 +105,25 @@ fn read_input(filepath: &str) -> Result<Vec<Operation>, Box<dyn std::error::Erro
 fn main() {
     let ops = read_input("input.txt").expect("Unable to read input file");
     let mut nums: HashSet<u32> = HashSet::new();
-    try_combinations(0, 3, &ops, &mut nums);
-    println!("{:?}", nums.into_iter().map(u64::from).sum::<u64>());
+    let max_combinations = 3;
+    try_combinations(0, max_combinations, &ops, &mut nums);
+    println!(
+        "After trying all {:?} combinations the sum is: {:?}",
+        max_combinations,
+        nums.clone().into_iter().map(u64::from).sum::<u64>()
+    );
+
+    nums.clear();
+    try_all_combinations(0, &ops, &mut nums);
+    println!(
+        "After trying all combinations with result < 10_000: {:?}",
+        nums.into_iter().map(u64::from).sum::<u64>()
+    );
 }
 
 #[cfg(test)]
 mod test {
-    use crate::try_combinations;
+    use crate::{try_all_combinations, try_combinations};
 
     use super::{exec_op, Operation};
     use std::collections::HashSet;
@@ -152,5 +179,18 @@ mod test {
         let mut nums: HashSet<u32> = HashSet::new();
         try_combinations(0, 3, &operations, &mut nums);
         assert_eq!(nums.into_iter().sum::<u32>(), 4268);
+    }
+
+    #[test]
+    fn test_example_1_part_2() {
+        let input = "[9] [*9] [/2] [1->9] [oct] [bksp]";
+        let operations: Vec<Operation> = input
+            .split(" ")
+            .map(Operation::try_from)
+            .collect::<Result<_, _>>()
+            .expect("Unable to parse input");
+        let mut nums: HashSet<u32> = HashSet::new();
+        try_all_combinations(0, &operations, &mut nums);
+        assert_eq!(nums.into_iter().sum::<u32>(), 35332647);
     }
 }
