@@ -15,49 +15,18 @@ struct Orientation {
 
 impl Orientation {
     pub fn transform(&self, c: &Coordinate) -> Coordinate {
-        // TODO: refactor to apply each option one after another (reduces it to 3 cases)
-        match self {
-            Orientation {
-                swap: true,
-                negate_x: true,
-                negate_y: true,
-            } => Coordinate { x: -c.y, y: -c.x },
-            Orientation {
-                swap: true,
-                negate_x: true,
-                negate_y: false,
-            } => Coordinate { x: -c.y, y: c.x },
-            Orientation {
-                swap: true,
-                negate_x: false,
-                negate_y: false,
-            } => Coordinate { x: c.y, y: c.x },
-            Orientation {
-                swap: true,
-                negate_x: false,
-                negate_y: true,
-            } => Coordinate { x: c.y, y: -c.x },
-            Orientation {
-                swap: false,
-                negate_x: true,
-                negate_y: true,
-            } => Coordinate { x: -c.x, y: -c.y },
-            Orientation {
-                swap: false,
-                negate_x: false,
-                negate_y: true,
-            } => Coordinate { x: c.x, y: -c.y },
-            Orientation {
-                swap: false,
-                negate_x: true,
-                negate_y: false,
-            } => Coordinate { x: -c.x, y: c.y },
-            Orientation {
-                swap: false,
-                negate_x: false,
-                negate_y: false,
-            } => Coordinate { x: c.x, y: c.y },
+        let mut new_c = if self.swap {
+            Coordinate { x: c.y, y: c.x }
+        } else {
+            Coordinate { x: c.x, y: c.y }
+        };
+        if self.negate_x {
+            new_c.x *= -1;
         }
+        if self.negate_y {
+            new_c.y *= -1;
+        }
+        new_c
     }
 }
 
