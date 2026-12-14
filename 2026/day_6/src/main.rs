@@ -4,6 +4,44 @@ use std::collections::{HashMap, HashSet, VecDeque};
 
 struct GridGraph {
     edges: HashMap<u32, HashSet<u32>>,
+    side_length: u32,
+}
+
+impl GridGraph {
+    fn new(edges: HashMap<u32, HashSet<u32>>) -> Result<Self, &'static str> {
+        let side_length: u32 = edges
+            .len()
+            .isqrt()
+            .try_into()
+            .map_err(|_| "Side length is not square")?;
+        Ok(Self { edges, side_length })
+    }
+}
+
+impl TryFrom<&str> for GridGraph {
+    type Error = &'static str;
+
+    fn try_from(s: &str) -> Result<Self, Self::Error> {
+        let mut edges: HashMap<u32, HashSet<u32>> = HashMap::new();
+        for line in s.lines() {
+            let mut split = line.split("-");
+            let vertex = (split.next().ok_or("Unable to get starting vertex")?)
+                .parse::<u32>()
+                .map_err(|_| "Invalid u32")?;
+            let neighbors: HashSet<u32> = (split.next().ok_or("Unable to get neighbors")?)
+                .split(",")
+                .map(|e| e.parse::<u32>())
+                .collect::<Result<_, _>>()
+                .map_err(|_| "Unable to parse neighbors")?;
+            let entry = edges.entry(vertex).or_default();
+            entry.extend(&neighbors);
+            for n in neighbors {
+                let entry = edges.entry(n).or_default();
+                entry.insert(vertex);
+            }
+        }
+        Self::new(edges)
+    }
 }
 
 #[derive(Debug)]
@@ -36,42 +74,7 @@ struct Coordinate {
     y: i32,
 }
 
-impl GridGraph {
-    fn side_length(&self) -> u32 {
-        self.edges
-            .len()
-            .isqrt()
-            .try_into()
-            .expect("side length is not square")
-    }
-}
-
-impl TryFrom<&str> for GridGraph {
-    type Error = &'static str;
-
-    fn try_from(s: &str) -> Result<Self, Self::Error> {
-        let mut edges: HashMap<u32, HashSet<u32>> = HashMap::new();
-        for line in s.lines() {
-            let mut split = line.split("-");
-            let vertex = (split.next().ok_or("Unable to get starting vertex")?)
-                .parse::<u32>()
-                .map_err(|_| "Invalid u32")?;
-            let neighbors: HashSet<u32> = (split.next().ok_or("Unable to get neighbors")?)
-                .split(",")
-                .map(|e| e.parse::<u32>())
-                .collect::<Result<_, _>>()
-                .map_err(|_| "Unable to parse neighbors")?;
-            let entry = edges.entry(vertex).or_default();
-            entry.extend(&neighbors);
-            for n in neighbors {
-                let entry = edges.entry(n).or_default();
-                entry.insert(vertex);
-            }
-        }
-        Ok(Self { edges })
-    }
-}
-
+/// Calculate the distances between the start vertex and all other vertices in the graph
 fn get_vertex_distances(start: u32, graph: &GridGraph) -> Result<HashMap<u32, u32>, &'static str> {
     let mut distances: HashMap<u32, u32> = HashMap::new();
     distances.insert(start, 0);
@@ -86,9 +89,6 @@ fn get_vertex_distances(start: u32, graph: &GridGraph) -> Result<HashMap<u32, u3
             distances.insert(*neighbor, i + 1);
             queue.push_back((*neighbor, i + 1));
         }
-        // check if the nodes are already in distances (if yes do nothing)
-        // collect all the remaining neighbors in the distances (i + 1) and put them back in the queue
-        // put the neighbors in the queue
     }
     Ok(distances)
 }
@@ -124,11 +124,10 @@ fn get_center(graph: &GridGraph) -> Result<Option<u32>, &'static str> {
 
 fn get_adjacent_corners(graph: &GridGraph, corner: u32) -> Vec<u32> {
     let corners = get_corners(graph);
-    let side_length = graph.side_length();
     let distance_map = get_vertex_distances(corner, graph).unwrap();
     distance_map
         .into_iter()
-        .filter(|(k, v)| corners.contains(k) && *v == side_length - 1)
+        .filter(|(k, v)| corners.contains(k) && *v == graph.side_length - 1)
         .map(|(k, _)| k)
         .collect()
 }
@@ -142,7 +141,6 @@ fn get_vertex_coordinates(
     if !corners.contains(&origin) {
         return Err("Invalid origin");
     }
-    let side_length = graph.side_length();
     let adjacent_corners = get_adjacent_corners(graph, origin);
     if !adjacent_corners.contains(&adjacent) {
         return Err("Adjacent corner is not a valid adjacent corner");
@@ -157,7 +155,7 @@ fn get_vertex_coordinates(
         .map(|vertex| {
             let d_a = origin_distances.get(vertex).unwrap();
             let d_b = adjacent_distances.get(vertex).unwrap();
-            let gx = ((side_length - 1) + d_a - d_b) / 2;
+            let gx = ((graph.side_length - 1) + d_a - d_b) / 2;
             let gy = d_a - gx;
             (
                 *vertex,
@@ -328,7 +326,7 @@ mod test {
     fn test_get_side_length() {
         let input = "7-8\n6-9,8\n1-4,6\n5-7,6,2\n9-2,4\n3-1\n8-3";
         let g = GridGraph::try_from(input).expect("Invalid graph input");
-        assert_eq!(g.side_length(), 3);
+        assert_eq!(g.side_length, 3);
     }
 
     #[test]
