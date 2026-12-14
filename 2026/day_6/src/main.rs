@@ -207,7 +207,7 @@ fn get_transform(
                 };
                 // TODO: Implement these operations as traits (much cleaner)
                 let (a_i, a_c) = a.clone();
-                let a_my_frame = coordinates.get(&a_i).expect("Unable to find vertex");
+                let a_my_frame = coordinates.get(&a_i)?;
                 let oriented_a = orientation.transform(a_my_frame);
                 let shift_x = a_c.x - oriented_a.x;
                 let shift_y = a_c.y - oriented_a.y;
@@ -226,12 +226,12 @@ fn get_transform(
                     },
                 };
                 let (b_i, b_c) = b.clone();
-                let b = transform.apply(coordinates.get(&b_i).expect("Unable to find vertex"));
+                let b = transform.apply(coordinates.get(&b_i)?);
                 if b_c != b {
                     continue;
                 }
                 let (c_i, c_c) = c.clone();
-                let c = transform.apply(coordinates.get(&c_i).expect("Unable to find vertex"));
+                let c = transform.apply(coordinates.get(&c_i)?);
                 if c_c != c {
                     continue;
                 }
