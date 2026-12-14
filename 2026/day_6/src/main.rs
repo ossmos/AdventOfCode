@@ -1,5 +1,3 @@
-// TODO: I could also model this using Vec since I know that this is square and how many vertices
-// exist
 use std::collections::{HashMap, HashSet, VecDeque};
 
 struct GridGraph {
@@ -74,8 +72,6 @@ struct Coordinate {
     y: i32,
 }
 
-impl Coordinate {}
-
 struct Transform {
     orientation: Orientation,
     offset: Coordinate,
@@ -97,7 +93,7 @@ fn get_vertex_distances(start: u32, graph: &GridGraph) -> Result<HashMap<u32, u3
     let mut queue = VecDeque::from([(start, 0)]);
     while let Some((node, i)) = queue.pop_front() {
         // get all nodes in the queue
-        for neighbor in graph.edges.get(&node).expect("No entry for vertex") {
+        for neighbor in graph.edges.get(&node).ok_or("Unable to find node")? {
             // TODO: refactor to insert and is_none
             if distances.contains_key(neighbor) {
                 continue;
@@ -122,6 +118,9 @@ fn get_corners(graph: &GridGraph) -> Vec<u32> {
 /// Get the vertex id at the center of the square graph
 fn get_center(graph: &GridGraph) -> Result<Option<u32>, &'static str> {
     let corners = get_corners(graph);
+    if corners.len() != 4 {
+        return Err("graph has an invalid amount of corners");
+    }
     let distances: Vec<HashMap<u32, u32>> = corners
         .into_iter()
         .map(|c| get_vertex_distances(c, graph))
@@ -205,19 +204,11 @@ fn get_transform(
                     negate_x,
                     negate_y,
                 };
-                // TODO: Implement these operations as traits (much cleaner)
                 let (a_i, a_c) = a.clone();
                 let a_my_frame = coordinates.get(&a_i)?;
                 let oriented_a = orientation.transform(a_my_frame);
                 let shift_x = a_c.x - oriented_a.x;
                 let shift_y = a_c.y - oriented_a.y;
-                let shifted_a_c = Coordinate {
-                    x: oriented_a.x + shift_x,
-                    y: oriented_a.y + shift_y,
-                };
-                if a_c != shifted_a_c {
-                    continue;
-                }
                 let transform = Transform {
                     orientation,
                     offset: Coordinate {
@@ -256,7 +247,6 @@ fn main() {
         .expect("Error calculating center")
         .expect("No center found");
     println!("Center: {}", center);
-    println!("Distance");
 
     let corners = get_corners(&g);
     let origin: u32 = *corners.first().expect("Unable to get first corner");
