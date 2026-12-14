@@ -74,6 +74,22 @@ struct Coordinate {
     y: i32,
 }
 
+impl Coordinate {}
+
+struct Transform {
+    orientation: Orientation,
+    offset: Coordinate,
+}
+
+impl Transform {
+    fn apply(&self, coord: &Coordinate) -> Coordinate {
+        let mut c = self.orientation.transform(coord);
+        c.x += self.offset.x;
+        c.y += self.offset.y;
+        c
+    }
+}
+
 /// Calculate the distances between the start vertex and all other vertices in the graph
 fn get_vertex_distances(start: u32, graph: &GridGraph) -> Result<HashMap<u32, u32>, &'static str> {
     let mut distances: HashMap<u32, u32> = HashMap::new();
@@ -180,7 +196,7 @@ fn get_transform(
     a: (u32, Coordinate),
     b: (u32, Coordinate),
     c: (u32, Coordinate),
-) -> Option<(i32, i32, Orientation)> {
+) -> Option<Transform> {
     for swap in [true, false] {
         for negate_x in [true, false] {
             for negate_y in [true, false] {
@@ -202,27 +218,24 @@ fn get_transform(
                 if a_c != shifted_a_c {
                     continue;
                 }
-                let (b_i, b_c) = b.clone();
-                let b_my_frame = coordinates.get(&b_i).expect("Unable to find vertex");
-                let oriented_b = orientation.transform(b_my_frame);
-                let shifted_b_c = Coordinate {
-                    x: oriented_b.x + shift_x,
-                    y: oriented_b.y + shift_y,
+                let transform = Transform {
+                    orientation,
+                    offset: Coordinate {
+                        x: shift_x,
+                        y: shift_y,
+                    },
                 };
-                if b_c != shifted_b_c {
+                let (b_i, b_c) = b.clone();
+                let b = transform.apply(coordinates.get(&b_i).expect("Unable to find vertex"));
+                if b_c != b {
                     continue;
                 }
                 let (c_i, c_c) = c.clone();
-                let c_my_frame = coordinates.get(&c_i).expect("Unable to find vertex");
-                let oriented_c = orientation.transform(c_my_frame);
-                let shifted_c_c = Coordinate {
-                    x: oriented_c.x + shift_x,
-                    y: oriented_c.y + shift_y,
-                };
-                if c_c != shifted_c_c {
+                let c = transform.apply(coordinates.get(&c_i).expect("Unable to find vertex"));
+                if c_c != c {
                     continue;
                 }
-                return Some((shift_x, shift_y, orientation));
+                return Some(transform);
             }
         }
     }
@@ -255,18 +268,13 @@ fn main() {
     let a = (1, Coordinate { x: 47, y: 30 });
     let b = (2, Coordinate { x: 29, y: 59 });
     let c = (3, Coordinate { x: 56, y: 35 });
-    let (shift_x, shift_y, orientation) =
-        get_transform(&coordinates, a, b, c).expect("Unable to compute transform");
-    let oriented = orientation.transform(
+    let transform = get_transform(&coordinates, a, b, c).expect("Unable to compute transform");
+    let vertex = transform.apply(
         coordinates
             .get(&2026)
             .expect("Unable to find vertex coordinate"),
     );
-    let shifted = Coordinate {
-        x: oriented.x + shift_x,
-        y: oriented.y + shift_y,
-    };
-    println!("Coordinate: {:?}", shifted);
+    println!("Coordinate: {:?}", vertex);
 }
 
 #[cfg(test)]
@@ -390,17 +398,12 @@ mod test {
         let a = (1, Coordinate { x: 11, y: 20 });
         let b = (2, Coordinate { x: 10, y: 22 });
         let c = (3, Coordinate { x: 12, y: 20 });
-        let (shift_x, shift_y, orientation) =
-            get_transform(&coordinates, a, b, c).expect("Unable to compute transform");
-        let oriented_7 = orientation.transform(
+        let transform = get_transform(&coordinates, a, b, c).expect("Unable to compute transform");
+        let vertex = transform.apply(
             coordinates
                 .get(&7)
                 .expect("Unable to find vertex coordinate"),
         );
-        let shifted_7 = Coordinate {
-            x: oriented_7.x + shift_x,
-            y: oriented_7.y + shift_y,
-        };
-        assert_eq!(shifted_7, Coordinate { x: 12, y: 22 });
+        assert_eq!(vertex, Coordinate { x: 12, y: 22 });
     }
 }
