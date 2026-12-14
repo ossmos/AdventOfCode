@@ -93,6 +93,7 @@ fn get_vertex_distances(start: u32, graph: &GridGraph) -> Result<HashMap<u32, u3
     Ok(distances)
 }
 
+/// Get the corner vertices of the graph
 fn get_corners(graph: &GridGraph) -> Vec<u32> {
     graph
         .edges
@@ -102,6 +103,7 @@ fn get_corners(graph: &GridGraph) -> Vec<u32> {
         .collect()
 }
 
+/// Get the vertex id at the center of the square graph
 fn get_center(graph: &GridGraph) -> Result<Option<u32>, &'static str> {
     let corners = get_corners(graph);
     let distances: Vec<HashMap<u32, u32>> = corners
@@ -122,6 +124,7 @@ fn get_center(graph: &GridGraph) -> Result<Option<u32>, &'static str> {
         .copied())
 }
 
+/// Given a corner vertex, search for the two adjacent corners
 fn get_adjacent_corners(graph: &GridGraph, corner: u32) -> Vec<u32> {
     let corners = get_corners(graph);
     let distance_map = get_vertex_distances(corner, graph).unwrap();
@@ -132,6 +135,9 @@ fn get_adjacent_corners(graph: &GridGraph, corner: u32) -> Vec<u32> {
         .collect()
 }
 
+/// Given two corner vertices where the origin sits at (0, 0)
+/// and the adjacent sitting at (n - 1, 0) to model a coordinate system
+/// assign every other vertex a coordinate given this coordinate system
 fn get_vertex_coordinates(
     origin: u32,
     adjacent: u32,
@@ -139,7 +145,7 @@ fn get_vertex_coordinates(
 ) -> Result<HashMap<u32, Coordinate>, &'static str> {
     let corners = get_corners(graph); // TODO: this should return an Option or Result
     if !corners.contains(&origin) {
-        return Err("Invalid origin");
+        return Err("Invalid origin, origin must be at one of the corners");
     }
     let adjacent_corners = get_adjacent_corners(graph, origin);
     if !adjacent_corners.contains(&adjacent) {
